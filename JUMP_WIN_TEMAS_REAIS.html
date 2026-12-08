@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JUMP WIN | 16 Fases Pixeladas</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10172d;font-family:"Courier New",monospace;image-rendering:pixelated}
+canvas{display:block}
+#hud{position:fixed;inset:14px 14px auto;display:flex;gap:9px;flex-wrap:wrap;z-index:5;pointer-events:none}
+.tag{background:#10172df2;color:#fff;padding:9px 13px;border:3px solid #8da7d8;border-radius:2px;font-weight:900;font-size:13px;box-shadow:4px 4px 0 #050914;text-shadow:2px 2px #111}
+#progress{height:6px;width:150px;background:#ffffff55;border-radius:8px;overflow:hidden;margin-top:6px}#bar{height:100%;width:0;background:#ffe66d}
+#help{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);background:#10172df2;color:#fff;border:3px solid #8da7d8;border-radius:2px;padding:9px 14px;font-size:11px;font-weight:900;text-align:center;z-index:5;white-space:nowrap;box-shadow:4px 4px 0 #050914}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#0813269c,#081326df);z-index:10;padding:18px;overflow:auto}
+.panel{width:min(560px,95vw);max-height:94vh;overflow:auto;background:linear-gradient(145deg,#172b50,#11182f);border:5px solid #8ca6d8;border-radius:3px;padding:22px;color:#fff;text-align:center;box-shadow:8px 8px 0 #050914,0 25px 80px #061c2a80;image-rendering:pixelated}
+h1{font-size:clamp(27px,6vw,42px);margin:0 0 7px;letter-spacing:-1px;color:#ffe66d;text-shadow:3px 3px #8b3b26,5px 5px #050914}p{line-height:1.55;color:#d8e8ff;margin:10px 0 19px;font-size:13px}
+button{border:3px solid #fff0a3;border-radius:2px;padding:13px 23px;background:linear-gradient(135deg,#ffe66d,#ffb83e);color:#253a2d;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 #8b4c20;text-shadow:1px 1px #fff5}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #bd792d}
+
+#menuFields{display:grid;gap:12px;text-align:left;margin:15px 0}.world-preview{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}.world-preview span{padding:9px 3px;background:#172e50;border:2px solid #7894c7;color:#fff;font-size:10px;font-weight:900;text-shadow:2px 2px #10172d}@media(max-width:460px){.world-preview span{font-size:8px;padding:7px 1px}}
+#menuFields label{font-size:12px;font-weight:900;letter-spacing:.08em;color:#bce9df}
+#menuFields input,#menuFields select{width:100%;padding:12px;border-radius:2px;border:3px solid #637da9;background:#0b142b;color:#fff;font:inherit;outline:none}
+#skinChoices{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.skinChoice{padding:9px 4px!important;background:#173d46!important;color:#fff!important;border:3px solid #536d99!important;box-shadow:none!important;font-size:11px!important}
+.skinChoice.selected{border-color:#ffe66d!important;background:#285b55!important;box-shadow:inset 0 0 0 2px #ffe66d!important}
+.skinDot{display:block;width:25px;height:25px;border-radius:50%;margin:0 auto 5px;border:2px solid #ffffff80}
+#touch{position:fixed;bottom:66px;right:14px;z-index:6;display:none;grid-template-columns:repeat(4,52px);gap:6px}
+#touch button{width:52px;height:52px;padding:0;background:#102c32c9;color:white;border:1px solid #ffffff66;box-shadow:none;font-size:20px;touch-action:none}
+canvas{cursor:none}
+body.pointer-locked{cursor:none}
+@media(max-width:700px){#touch{display:grid}#help{white-space:normal;width:90%;bottom:8px;font-size:11px}.tag{font-size:12px;padding:8px 10px}}
+</style></head><body>
+<div id="hud">
+ <div class="tag">🐸 <span id="playerLabel">JOGADOR</span></div>
+ <div class="tag">🌎 Fase <span id="stage">1</span>/16 <div id="progress"><div id="bar"></div></div></div>
+  <div class="tag" id="difficultyLabel">⭐ Normal</div>
+ <div class="tag">🪙 <span id="coins">0</span></div>
+ <div class="tag" id="worldName">🌿 Pradaria</div>
+ <div class="tag" id="modeLabel">🎮 JUMP WIN</div>
+ <div class="tag" id="timerLabel">⏱️ 00:00</div>
+</div>
+<div id="help">WASD: mover · MOUSE: olhar ao redor · CLIQUE: capturar câmera · ESPAÇO: pular · SHIFT: super pulo · ESC: soltar câmera</div>
+<div id="touch">
+ <button data-k="ArrowLeft">◀</button><button data-k="ArrowUp">▲</button><button data-k="ArrowRight">▶</button>
+ <span></span><button data-k="Space">⬆</button><button data-k="ShiftLeft">⚡</button>
+</div>
+<div id="overlay"><div class="panel">
+<h1>🐸 JUMP WIN</h1>
+<p>16 fases com obstáculos e cores próprios de cada tema: inferno em vermelho e lava, céu com nuvens claras, deserto dourado e floresta mágica verde e roxa! Explore a Floresta Mágica, atravesse o Deserto, salte pelas Ilhas do Céu e sobreviva ao Inferno.</p>
+<p>Cada fase tem um desenho de percurso, plataformas móveis, moedas bônus e combinações de obstáculos próprias. Colete moedas, use o super pulo e vença desafios cada vez mais difíceis!</p>
+<div class="world-preview"><span>🌲 FLORESTA</span><span>🏜️ DESERTO</span><span>☁️ CÉU</span><span>🔥 INFERNO</span></div>
+<div id="menuFields">
+ <div><label for="username">NOME DO JOGADOR</label><input id="username" maxlength="16" placeholder="Digite seu nome" value="Jogador"></div>
+ <div><label>SUA SKIN DE SAPO</label><div id="skinChoices">
+  <button class="skinChoice selected" data-skin="0"><span class="skinDot" style="background:#4edb55"></span>Clássico</button>
+  <button class="skinChoice" data-skin="1"><span class="skinDot" style="background:#36c9df"></span>Gelo</button>
+  <button class="skinChoice" data-skin="2"><span class="skinDot" style="background:#ff9b35"></span>Fogo</button>
+  <button class="skinChoice" data-skin="3"><span class="skinDot" style="background:#b66bdf"></span>Galáxia</button>
+ </div></div>
+ <div><label for="gameMode">MODO DE JOGO</label><select id="gameMode"><option value="adventure">Aventura — explore as 16 fases</option><option value="time">Contra o tempo — corra contra o relógio</option><option value="hardcore">Desafio extremo — pulos mais difíceis</option></select></div>
+</div>
+<p><b>PC:</b> WASD para andar · mouse para olhar · espaço para pular · SHIFT para super pulo · ESC para soltar a câmera.<br><b>Celular:</b> use os botões na tela.</p>
+<button id="play">JOGAR JUMP WIN</button>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=>{
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x347da5);scene.fog=new THREE.Fog(0x347da5,34,105);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:false});renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.width="100vw";renderer.domElement.style.height="100vh";renderer.domElement.style.imageRendering="pixelated";renderer.setPixelRatio(1);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.NoToneMapping;renderer.toneMappingExposure=1.0;
+ renderer.setClearColor(0xffffff,1);document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x263d19,1.25));
+const sun=new THREE.DirectionalLight(0xfff0d0,1.8);sun.position.set(-12,25,15);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun);
+const mat=(c,r=.8,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m,emissive:c,emissiveIntensity:.07});
+const waterMat=new THREE.MeshPhysicalMaterial({color:0x00dfff,emissive:0x006bff,emissiveIntensity:.16,roughness:.08,metalness:.18,clearcoat:1,clearcoatRoughness:.08});
+const frog=new THREE.Group();frog.scale.setScalar(.72);scene.add(frog);
+const green=mat(0x4edb55,.5),white=mat(0xffffff),black=mat(0x102018),mouth=mat(0x174a2a);
+const skinPalette=[{name:"Clássico",color:0x4edb55,mouth:0x174a2a},{name:"Gelo",color:0x36c9df,mouth:0x14536a},{name:"Fogo",color:0xff9b35,mouth:0x78351d},{name:"Galáxia",color:0xb66bdf,mouth:0x48245f}];
+let selectedSkin=0,playerName="Jogador",gameMode="adventure",elapsed=0,falls=0;
+function ball(parent,m,x,y,z,sx,sy=sx,sz=sx){let o=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o;}
+ball(frog,green,0,.62,0,.57,.48,.59);ball(frog,green,0,1.06,-.18,.52,.46,.48);
+for(const x of [-.31,.31]){ball(frog,green,x,1.42,-.32,.2);ball(frog,white,x,1.44,-.4,.135);ball(frog,black,x,1.45,-.51,.064);}
+ball(frog,mouth,0,.98,-.62,.21,.027,.025);
+for(const x of [-.39,.39]){ball(frog,green,x,.29,.02,.19,.23,.22);ball(frog,green,x*.72,.22,-.36,.16,.12,.2);}
+const stages=[
+// FLORESTA MÁGICA — fases 1 a 4
+{name:"🌲 Floresta Mágica · Bosque das Fadas",world:"🌲 FLORESTA MÁGICA",sky:0x397d91,ground:0x28633d,top:0x69c95a,accent:0xffdf69,kind:"trees",path:[[0,0],[0,-5],[3,-10],[-1,-15],[-4,-21],[1,-27],[4,-34],[0,-43]]},
+{name:"🍄 Floresta Mágica · Trilha dos Cogumelos",world:"🌲 FLORESTA MÁGICA",sky:0x514d83,ground:0x344b42,top:0x9c73bd,accent:0xff8bc9,kind:"mushroom",path:[[0,0],[-4,-6],[-1,-11],[4,-16],[2,-22],[-3,-28],[-5,-35],[0,-43]]},
+{name:"🌿 Floresta Mágica · Raízes Gigantes",world:"🌲 FLORESTA MÁGICA",sky:0x286b61,ground:0x254a35,top:0x3fae68,accent:0xe9f27a,kind:"roots",path:[[0,0],[4,-5],[6,-11],[1,-17],[-5,-22],[-6,-29],[1,-36],[0,-43]]},
+{name:"✨ Floresta Mágica · Portal Encantado",world:"🌲 FLORESTA MÁGICA",sky:0x45336f,ground:0x292b50,top:0x8664c7,accent:0x55ffe0,kind:"enchanted",path:[[0,0],[-2,-5],[3,-10],[6,-16],[0,-22],[-6,-28],[-2,-36],[0,-43]]},
+// DESERTO — fases 5 a 8
+{name:"🏜️ Deserto · Dunas Douradas",world:"🏜️ DESERTO",sky:0xd28a43,ground:0x9b5e32,top:0xe8bd70,accent:0xff7138,kind:"cactus",path:[[0,0],[3,-6],[6,-12],[2,-18],[-3,-24],[-6,-30],[-1,-36],[0,-43]]},
+{name:"🐍 Deserto · Cânion das Serpentes",world:"🏜️ DESERTO",sky:0xb96c38,ground:0x77412d,top:0xd58a4e,accent:0x72c95c,kind:"canyon",path:[[0,0],[-4,-5],[-6,-12],[-1,-18],[5,-23],[6,-30],[1,-37],[0,-43]]},
+{name:"🏛️ Deserto · Ruínas Perdidas",world:"🏜️ DESERTO",sky:0xc58b55,ground:0x76533d,top:0xd9b77b,accent:0x52d8df,kind:"ruins",path:[[0,0],[4,-5],[1,-11],[-5,-16],[-6,-23],[0,-29],[5,-36],[0,-43]]},
+{name:"🌪️ Deserto · Tempestade de Areia",world:"🏜️ DESERTO",sky:0x9e613e,ground:0x543d35,top:0xc47a43,accent:0xffe36c,kind:"sandstorm",path:[[0,0],[-3,-6],[-6,-10],[0,-16],[6,-21],[3,-28],[-4,-35],[0,-43]]},
+// CÉU — fases 9 a 12
+{name:"☁️ Céu · Ilhas Flutuantes",world:"☁️ CÉU",sky:0x4c9dcc,ground:0x8bb9d8,top:0xeaf8ff,accent:0xffe58a,kind:"heaven",path:[[0,0],[-3,-5],[-6,-11],[-1,-17],[4,-22],[6,-29],[1,-36],[0,-43]]},
+{name:"🪽 Céu · Caminho dos Ventos",world:"☁️ CÉU",sky:0x3a83c2,ground:0x789fc7,top:0xc9efff,accent:0x67f1ff,kind:"cloud",path:[[0,0],[4,-6],[6,-11],[2,-17],[-4,-22],[-6,-29],[0,-36],[0,-43]]},
+{name:"🏰 Céu · Castelo nas Nuvens",world:"☁️ CÉU",sky:0x6a8bc0,ground:0x777fae,top:0xf7fbff,accent:0xffd0f2,kind:"skycastle",path:[[0,0],[-4,-5],[-1,-11],[5,-16],[6,-23],[0,-29],[-5,-36],[0,-43]]},
+{name:"⚡ Céu · Trovão Celestial",world:"☁️ CÉU",sky:0x263c78,ground:0x424e83,top:0x8da9e8,accent:0x6ff7ff,kind:"stormcloud",path:[[0,0],[3,-5],[6,-11],[0,-17],[-6,-22],[-3,-29],[4,-36],[0,-43]]},
+// INFERNO — fases 13 a 16
+{name:"🔥 Inferno · Portal de Lava",world:"🔥 INFERNO",sky:0x8d3428,ground:0x38252a,top:0x70443c,accent:0xff512b,kind:"lava",path:[[0,0],[-3,-5],[-6,-11],[-1,-17],[5,-22],[6,-29],[1,-36],[0,-43]]},
+{name:"💀 Inferno · Ponte das Almas",world:"🔥 INFERNO",sky:0x54202b,ground:0x291d2b,top:0x593343,accent:0xff8b38,kind:"hell",path:[[0,0],[4,-5],[6,-11],[1,-16],[-5,-22],[-7,-29],[0,-36],[0,-43]]},
+{name:"🌋 Inferno · Vulcão em Erupção",world:"🔥 INFERNO",sky:0x381a28,ground:0x211c27,top:0x654039,accent:0xff2e19,kind:"eruption",path:[[0,0],[-4,-5],[-7,-11],[0,-16],[7,-22],[4,-28],[-3,-35],[0,-43]]},
+{name:"👑 Inferno · Trono das Sombras",world:"🔥 INFERNO",sky:0x170f2b,ground:0x21152e,top:0x49305f,accent:0xffdf55,kind:"shadowhell",path:[[0,0],[4,-5],[7,-10],[1,-16],[-7,-21],[-5,-28],[3,-35],[0,-43]]}
+];
+let current=0,coinTotal=0,stageCoins=0,platforms=[],coins=[],decor=[],hazards=[],goal=null,started=false,won=false,vy=0,onGround=false,checkpoint={x:0,y:.18,z:1},last=performance.now(),respawnProtection=0;
+let stageSideColor=0x4b392f, stageHazardColor=0xff512b;const keys={};
+ // Câmera em primeira pessoa: pointer lock, sem mira, seta ou cruz na tela.
+ let cameraYaw=0, cameraPitch=0, cameraDistance=0;
+ const cameraTarget=new THREE.Vector3();
+ renderer.domElement.style.cursor="none";
+ renderer.domElement.addEventListener("click",()=>{
+   if(started && document.pointerLockElement!==renderer.domElement) renderer.domElement.requestPointerLock();
+ });
+ document.addEventListener("mousemove",e=>{
+   if(document.pointerLockElement!==renderer.domElement)return;
+   cameraYaw-=e.movementX*.0024;
+   cameraPitch=Math.max(-1.15,Math.min(1.15,cameraPitch+e.movementY*.0022));
+ });
+ document.addEventListener("pointerlockchange",()=>{
+   document.body.classList.toggle("pointer-locked",document.pointerLockElement===renderer.domElement);
+ });
+
+const lake=new THREE.Mesh(new THREE.PlaneGeometry(180,180),waterMat);lake.rotation.x=-Math.PI/2;lake.position.y=-1.6;scene.add(lake);
+function clearWorld(){
+ // Cada plataforma guarda suas coordenadas e o grupo visual em "mesh".
+ for(const p of platforms){scene.remove(p.mesh);disposeObject(p.mesh);}
+ for(const a of [...coins,...decor,...hazards]){scene.remove(a);disposeObject(a);}
+ platforms=[];coins=[];decor=[];hazards=[];
+ if(goal){scene.remove(goal);disposeObject(goal);goal=null;}
+ }
+function disposeObject(root){root.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose();}});}
+
+function platform(x,y,z,w,d,topColor){const group=new THREE.Group();const side=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(w,d)*.53,Math.max(w,d)*.58,.75,8),mat(stageSideColor));side.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));side.position.y=-.36;side.castShadow=true;side.receiveShadow=true;group.add(side);const cap=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(w,d)*.55,Math.max(w,d)*.55,.2,8),mat(topColor));cap.scale.set(w/Math.max(w,d),1,d/Math.max(w,d));cap.position.y=.08;cap.castShadow=true;cap.receiveShadow=true;group.add(cap);group.position.set(x,y,z);scene.add(group);platforms.push({x,y,z,baseX:x,baseZ:z,w:w*1.04,d:d*1.04,mesh:group,moving:false});return group;}
+function addCoin(x,y,z){const c=new THREE.Mesh(new THREE.TorusGeometry(.34,.105,14,28),mat(0xffd52f,.28,.35));c.position.set(x,y,z);c.castShadow=true;scene.add(c);coins.push(c);}
+function addTree(x,z,scale,kind,colors){let g=new THREE.Group();if(kind==="cactus"){let stem=new THREE.Mesh(new THREE.CylinderGeometry(.18*scale,.23*scale,1.8*scale,9),mat(0x399b5c));stem.position.y=.9*scale;g.add(stem);for(let side of [-1,1]){let arm=new THREE.Mesh(new THREE.CylinderGeometry(.09*scale,.1*scale,.7*scale,8),mat(0x399b5c));arm.position.set(side*.28*scale,.85*scale,0);arm.rotation.z=side*.7;g.add(arm);}}else if(kind==="palm"){let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.2*scale,2.4*scale,8),mat(0x9a683e));trunk.position.y=1.2*scale;g.add(trunk);for(let i=0;i<6;i++){let leaf=new THREE.Mesh(new THREE.ConeGeometry(.22*scale,1.5*scale,5),mat(0x24995c));leaf.position.y=2.4*scale;leaf.rotation.z=Math.PI/2;leaf.rotation.y=i*Math.PI/3;g.add(leaf);}}else{let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.13*scale,.2*scale,1.2*scale,7),mat(0x765039));trunk.position.y=.6*scale;g.add(trunk);for(let i=0;i<3;i++){let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(.8*scale,1),mat(colors));crown.position.y=(1.1+i*.4)*scale;g.add(crown);}}g.position.set(x,-.95,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);decor.push(g);}
+function addMushroom(x,z,s,colors){let g=new THREE.Group(),stem=new THREE.Mesh(new THREE.CylinderGeometry(.12*s,.17*s,.75*s,9),mat(0xffefcf));stem.position.y=.38*s;let cap=new THREE.Mesh(new THREE.SphereGeometry(.58*s,16,12,0,Math.PI*2,0,Math.PI/2),mat(colors));cap.position.y=.78*s;g.add(stem,cap);g.position.set(x,-.9,z);scene.add(g);decor.push(g);}
+function addSpinner(x,y,z,accent){
+ const pivot=new THREE.Group();pivot.position.set(x,y+.72,z);
+ const beam=new THREE.Mesh(new THREE.BoxGeometry(3.1,.22,.38),mat(accent,.32,.18));
+ beam.castShadow=true;beam.receiveShadow=true;pivot.add(beam);
+ const hub=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,.42,10),mat(0xfff52e,.25,.35));
+ hub.rotation.x=Math.PI/2;hub.castShadow=true;pivot.add(hub);
+ const tipMat=mat(0xff2a00,.28,.1);
+ for(const side of [-1,1]){
+   const tip=new THREE.Mesh(new THREE.ConeGeometry(.28,.62,6),tipMat);
+   tip.position.set(side*1.48,0,0);tip.rotation.z=side<0?Math.PI/2:-Math.PI/2;pivot.add(tip);
+ }
+ scene.add(pivot);hazards.push({mesh:pivot,x,y:y+.72,z,halfLength:1.88,hitRadius:.82,halfHeight:.34,spin:1.5+Math.random()*1.4});
+}
+function addThemeObstacle(x,y,z,kind,accent,index){
+ const g=new THREE.Group();let radius=.85,height=1.1,spin=0,bob=0;
+ const dark=kind.includes("hell")||kind.includes("lava")||kind.includes("eruption")||kind.includes("shadow")?0x3a2028:0x26354a;
+ if(["lava","hell","eruption","shadowhell"].includes(kind)){
+   // Inferno: colunas de lava, espinhos vulcânicos e chamas vermelhas/laranjas.
+   const rock=new THREE.Mesh(new THREE.ConeGeometry(.72+(index%3)*.12,1.35+(index%2)*.4,5),mat(dark));rock.position.y=.45;g.add(rock);
+   const flame=new THREE.Mesh(new THREE.ConeGeometry(.42,.95,6),new THREE.MeshBasicMaterial({color:index%2?0xff3218:0xff7a16}));flame.position.y=1.12;g.add(flame);
+   const glow=new THREE.Mesh(new THREE.TorusGeometry(.58,.09,6,12),new THREE.MeshBasicMaterial({color:0xff2a12}));glow.rotation.x=Math.PI/2;glow.position.y=.12;g.add(glow);
+   radius=.95;height=2.05;bob=.7;
+ }else if(["heaven","cloud","skycastle","stormcloud"].includes(kind)){
+   // Céu: nuvens espessas, cristais de gelo e pequenas descargas elétricas.
+   for(let j=0;j<5;j++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.42+(j%2)*.12,7,6),mat(index%2?0xd9f5ff:0xffffff));puff.position.set((j-2)*.36,.45+Math.sin(j)*.08,0);g.add(puff);}
+   if(kind==="stormcloud"){
+     const bolt=new THREE.Mesh(new THREE.ConeGeometry(.22,.95,4),new THREE.MeshBasicMaterial({color:0x65eaff}));bolt.position.set(0,-.35,0);bolt.rotation.z=Math.PI;g.add(bolt);radius=.9;height=1.9;
+   }else{const ice=new THREE.Mesh(new THREE.ConeGeometry(.22,.65,5),mat(0x62cfff));ice.position.set(0,-.38,0);ice.rotation.z=Math.PI;g.add(ice);radius=.85;height=1.45;}
+   bob=.9;
+ }else if(["cactus","canyon","ruins","sandstorm"].includes(kind)){
+   // Deserto: cactos espinhosos, colunas antigas e rochas de areia.
+   if(kind==="ruins"){
+     const block=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.65,.85),mat(0xb98242));block.position.y=.55;g.add(block);
+     const cap=new THREE.Mesh(new THREE.BoxGeometry(1.42,.22,1.05),mat(0xe7b65f));cap.position.y=1.42;g.add(cap);height=1.8;radius=.85;
+   }else if(kind==="sandstorm"){
+     const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.75,0),mat(0xc78a43));rock.position.y=.55;g.add(rock);spin=1.7;height=1.4;radius=.8;
+   }else{
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.25,.32,1.65,7),mat(0x39864c));stem.position.y=.8;g.add(stem);
+     for(const side of [-1,1]){const arm=new THREE.Mesh(new THREE.CylinderGeometry(.12,.16,.75,6),mat(0x39864c));arm.position.set(side*.34,.75,0);arm.rotation.z=side*.72;g.add(arm);}
+     for(let j=0;j<5;j++){const thorn=new THREE.Mesh(new THREE.ConeGeometry(.09,.34,4),mat(0xf5e0a0));thorn.position.set(Math.sin(j*1.25)*.28,.35+j*.22,.24);thorn.rotation.x=Math.PI/2;g.add(thorn);}
+     height=1.8;radius=.75;
+   }
+ }else{
+   // Floresta Mágica: cipós espinhosos, cogumelos venenosos e cristais encantados.
+   if(kind==="roots"||index%2===0){
+     const vine=new THREE.Mesh(new THREE.TorusGeometry(.58,.16,6,12),mat(0x267b42));vine.position.y=.65;g.add(vine);
+     for(let j=0;j<6;j++){const thorn=new THREE.Mesh(new THREE.ConeGeometry(.13,.38,5),mat(0xb7df50));thorn.position.set(Math.cos(j*Math.PI/3)*.58,.65,Math.sin(j*Math.PI/3)*.58);thorn.rotation.x=Math.PI/2;g.add(thorn);}height=1.45;radius=.95;
+   }else{
+     const stem=new THREE.Mesh(new THREE.CylinderGeometry(.18,.24,.7,7),mat(0xf0dfb9));stem.position.y=.35;g.add(stem);
+     const cap=new THREE.Mesh(new THREE.SphereGeometry(.68,8,6,0,Math.PI*2,0,Math.PI/2),mat(index%3?0xc84ee8:0xe74e82));cap.position.y=.72;g.add(cap);
+     for(let j=0;j<4;j++){const spot=new THREE.Mesh(new THREE.SphereGeometry(.09,5,4),mat(0xfff2a8));spot.position.set(Math.cos(j*1.57)*.42,.95,Math.sin(j*1.57)*.42);g.add(spot);}height=1.35;radius=.85;
+   }
+ }
+ g.position.set(x,y,z);g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});scene.add(g);
+ hazards.push({kind:"themed",mesh:g,x,y:y+.45,z,radius,height,spin,bob,phase:index*1.7,baseY:y});
+}
+function buildStage(n){
+ clearWorld();
+ const st=stages[n];
+ const inferno=["lava","hell","eruption","shadowhell"].includes(st.kind);
+ const sky=["heaven","cloud","skycastle","stormcloud"].includes(st.kind);
+ const desert=["cactus","canyon","ruins","sandstorm"].includes(st.kind);
+ stageSideColor=inferno?0x552126:sky?0x9bc9e6:desert?0x9c642f:0x285b35;
+ stageHazardColor=inferno?0xff3218:sky?0x69dfff:desert?0xe4a43c:0x9d45d0;
+ lake.material.color.setHex(inferno?0x7c160e:sky?0x9eeaff:desert?0xc58a45:0x2c6842);
+ lake.material.emissive.setHex(inferno?0x6b1008:sky?0x4a9dcc:desert?0x6d3c19:0x143d24);
+ sun.color.setHex(inferno?0xff6840:sky?0xd8efff:desert?0xffd28a:0xffefc2);
+ scene.background.setHex(st.sky);
+ scene.fog.color.setHex(st.sky);
+ scene.fog.near=38+(n%4)*3;
+ scene.fog.far=125+(n%3)*12;
+ document.getElementById("worldName").textContent=st.world+" · "+st.name.split("·").pop().trim();
+ document.getElementById("stage").textContent=n+1;
+ document.getElementById("bar").style.width=(n/15*100)+"%";
+ const difficultyName=n>=14?"💀 Muito difícil":n>=12?"🔥 Difícil":n>=8?"⚡ Desafiador":"⭐ Normal";
+ document.getElementById("difficultyLabel").textContent=difficultyName;
+
+ // Cada fase tem uma assinatura própria: formato, largura, movimento e obstáculos.
+ const layouts=[
+  {width:[4.5,3.4,3.0,3.8,2.9,4.2],move:[2],spin:[4],axis:"x"},
+  {width:[3.8,2.7,3.5,2.6,3.2,4.0],move:[1,4],spin:[3],axis:"z"},
+  {width:[4.0,3.0,2.5,3.0,2.5,4.1],move:[0,2,4],spin:[1,5],axis:"x"},
+  {width:[3.6,2.8,3.2,2.5,3.0,3.8],move:[2,5],spin:[1,4],axis:"z"},
+  {width:[4.2,3.2,2.8,3.4,2.7,4.0],move:[3],spin:[1,5],axis:"x"},
+  {width:[3.7,2.6,3.0,2.5,3.2,3.9],move:[0,3,5],spin:[2],axis:"z"},
+  {width:[4.1,3.0,2.6,3.1,2.6,4.0],move:[1,5],spin:[2,4],axis:"x"},
+  {width:[3.5,2.5,2.8,2.4,2.9,3.7],move:[0,2,4],spin:[1,3,5],axis:"z"},
+  {width:[4.0,2.9,2.5,3.0,2.4,3.8],move:[1,3,5],spin:[2],axis:"x"},
+  {width:[3.6,2.5,2.8,2.4,2.7,3.7],move:[0,2,4],spin:[1,5],axis:"z"},
+  {width:[4.0,2.8,2.4,2.9,2.4,3.8],move:[1,4],spin:[0,3,5],axis:"x"},
+  {width:[3.5,2.4,2.7,2.3,2.6,3.6],move:[0,2,3,5],spin:[1,4],axis:"z"},
+  {width:[3.8,2.7,2.3,2.6,2.2,3.6],move:[1,3,5],spin:[0,2,4],axis:"x"},
+  {width:[3.4,2.4,2.2,2.5,2.1,3.5],move:[0,2,4],spin:[1,3,5],axis:"z"},
+  {width:[3.2,2.2,2.0,2.3,1.9,3.3],move:[0,1,3,5],spin:[2,4],axis:"x"},
+  {width:[3.0,2.0,1.85,2.1,1.8,3.2],move:[0,2,3,5],spin:[1,4],axis:"z"}
+ ];
+ const layout=layouts[n];
+ platform(0,0,0,7,7,st.top);
+ st.path.slice(1,7).forEach((p,i)=>{
+  const y=.12+((i+n)%3)*.10;
+  let w=layout.width[i];
+  if(n>=12)w=Math.max(1.65,w-(n-11)*.10);
+  const d=Math.max(2.0,w-(i%2===0?.15:.45));
+  const plat=platform(p[0],y,p[1],w,d,st.top);
+  const data=platforms[platforms.length-1];
+  const moving=layout.move.includes(i);
+  if(moving){
+   data.moving=true;
+   data.moveAxis=(i%2===0?layout.axis:(layout.axis==="x"?"z":"x"));
+   data.moveRange=.65+(n%4)*.18+(n>=12?.35:0);
+   data.moveSpeed=.55+(n%5)*.12+(n>=12?.28:0);
+   data.phase=i*1.73+n*1.21;
+  }
+  // Moedas alternam de posição para que cada rota exija saltos diferentes.
+  addCoin(p[0]+((i+n)%3-1)*.28,y+1.1+(i%2)*.18,p[1]);
+  if(layout.spin.includes(i))addThemeObstacle(p[0],y+.18,p[1],st.kind,st.accent,i+n);
+  // Pedras bônus laterais: não bloqueiam o caminho principal e recompensam exploração.
+  if((i+n)%4===0){
+   const sideX=p[0]+(i%2===0?2.8:-2.8);
+   platform(sideX,y-.12,p[1]-.65,1.45,1.5,st.accent);
+   addCoin(sideX,y+.95,p[1]-.65);
+  }
+ });
+ const end=st.path[7];
+ platform(end[0],.22,end[1],7.2,7.2,st.accent);
+ addCoin(end[0],1.55,end[1]);
+ goal=new THREE.Group();
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.25,.16,8,24),mat(st.accent,.3,.2));
+ ring.position.y=1.55;goal.add(ring);
+ const core=new THREE.Mesh(new THREE.CircleGeometry(1.08,12),new THREE.MeshBasicMaterial({color:st.accent,transparent:true,opacity:.58,side:THREE.DoubleSide}));
+ core.position.y=1.55;goal.add(core);
+ goal.position.set(end[0],.3,end[1]);scene.add(goal);
+
+ // Cenário e elementos exclusivos de cada tema.
+ for(let i=0;i<38;i++){
+  const x=(Math.random()-.5)*54,z=-Math.random()*55-2;
+  if(Math.abs(x)<7&&z<-2&&z>-48)continue;
+  if(["mushroom","enchanted"].includes(st.kind)&&i%2===0)addMushroom(x,z,.55+Math.random()*.95,st.accent);
+  else if(["heaven","cloud","skycastle","stormcloud"].includes(st.kind)){
+   const cloud=new THREE.Group();
+   for(let j=0;j<4+(i%3);j++){
+    const puff=new THREE.Mesh(new THREE.SphereGeometry(.55+Math.random()*.4,6,5),mat(0xffffff));
+    puff.position.set((j-2)*.48,Math.random()*.35,0);cloud.add(puff);
+   }
+   cloud.position.set(x,1+Math.random()*4,z);scene.add(cloud);decor.push(cloud);
+  }else if(["hell","shadowhell","eruption"].includes(st.kind)){
+   const spike=new THREE.Mesh(new THREE.ConeGeometry(.5+Math.random()*.65,1.8+Math.random()*2.4,5),mat(0x211923));
+   spike.position.set(x,-.2,z);spike.rotation.z=(Math.random()-.5)*.25;scene.add(spike);decor.push(spike);
+  }else{
+   addTree(x,z,.55+Math.random()*.9,["cactus","canyon","ruins","sandstorm"].includes(st.kind)?"cactus":"tree",st.top);
+  }
+ }
+ if(["lava","eruption","shadowhell"].includes(st.kind)){
+  for(let i=0;i<12;i++){
+   const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.65,0),mat(0x29252b));
+   rock.position.set((Math.random()-.5)*32,-.8,-Math.random()*54);scene.add(rock);decor.push(rock);
+  }
+ }
+ if(["hell","shadowhell","eruption"].includes(st.kind)){
+  for(let i=0;i<12;i++){
+   const flame=new THREE.Mesh(new THREE.ConeGeometry(.35+Math.random()*.3,.8+Math.random()*.8,5),new THREE.MeshBasicMaterial({color:i%2?0xff4b18:0xffb52e}));
+   flame.position.set((Math.random()-.5)*30,-.15,-Math.random()*52);scene.add(flame);decor.push(flame);
+  }
+ }
+ if(["heaven","cloud","skycastle","stormcloud"].includes(st.kind)){
+  for(let i=0;i<10;i++){
+   const pillar=new THREE.Mesh(new THREE.CylinderGeometry(.18,.3,2.5+Math.random()*2,6),mat(0xfff2cf));
+   pillar.position.set((Math.random()-.5)*32,.7,-Math.random()*52);scene.add(pillar);decor.push(pillar);
+  }
+ }
+ if(["enchanted","roots","ruins","skycastle","stormcloud","canyon","sandstorm"].includes(st.kind)){
+  for(let i=0;i<9;i++){
+   const pillar=new THREE.Mesh(new THREE.BoxGeometry(.45+Math.random()*.4,1.2+Math.random(),.45+Math.random()*.4),mat(st.accent));
+   pillar.position.set((Math.random()-.5)*28,-.05,-Math.random()*50);scene.add(pillar);decor.push(pillar);
+  }
+ }
+ frog.position.set(0,.18,1.1);frog.rotation.set(0,0,0);vy=0;
+ checkpoint={x:0,y:.18,z:1.1};stageCoins=0;
+ document.getElementById("coins").textContent=coinTotal;
+}
+function respawn(){
+ falls++;
+ frog.position.set(checkpoint.x,checkpoint.y,checkpoint.z);
+ frog.rotation.set(0,0,0);vy=0;onGround=true;
+ // Pequena proteção para não colidir de novo no mesmo instante.
+ respawnProtection=.85;
+ }
+function advance(){if(current<15){current++;buildStage(current);document.getElementById("overlay").style.display="grid";document.querySelector(".panel").innerHTML=`<h1>${stages[current].name}</h1><p>Fase ${current+1} de 16! ${current>=14?"MUITO DIFÍCIL":current>=12?"DIFÍCIL":"Novo desafio"}! Bora continuar?</p><button id="continue">CONTINUAR</button>`;document.getElementById("continue").onclick=()=>{document.getElementById("overlay").style.display="none";};}else{won=true;document.getElementById("overlay").style.display="grid";document.querySelector(".panel").innerHTML=`<h1>🏆 ${playerName.toUpperCase()} ZEROU!</h1><p>Você venceu as 16 fases do JUMP WIN!<br>Moedas coletadas: ${coinTotal}<br>Tempo: ${Math.floor(elapsed/60)}m ${Math.floor(elapsed%60)}s</p><button onclick="location.reload()">JOGAR DE NOVO</button>`;}}
+function update(dt,t){if(!started||won||document.getElementById("overlay").style.display!=="none")return;
+ elapsed+=dt;
+ const timer=document.getElementById("timerLabel");
+ if(timer){const mm=String(Math.floor(elapsed/60)).padStart(2,"0"),ss=String(Math.floor(elapsed%60)).padStart(2,"0");timer.textContent="⏱️ "+mm+":"+ss;}
+ platforms.forEach(p=>{if(p.moving){const offset=Math.sin(t*p.moveSpeed+p.phase)*p.moveRange;if(p.moveAxis==="x"){p.x=p.baseX+offset;p.z=p.baseZ;}else{p.z=p.baseZ+offset;p.x=p.baseX;}p.mesh.position.x=p.x;p.mesh.position.z=p.z;}});
+ respawnProtection=Math.max(0,respawnProtection-dt);
+let inputX=0,inputZ=0;
+ if(keys.KeyA||keys.ArrowLeft)inputX--;
+ if(keys.KeyD||keys.ArrowRight)inputX++;
+ if(keys.KeyW||keys.ArrowUp)inputZ--;
+ if(keys.KeyS||keys.ArrowDown)inputZ++;
+ let inputLen=Math.hypot(inputX,inputZ);
+ if(inputLen){
+   inputX/=inputLen;inputZ/=inputLen;
+   const forwardX=-Math.sin(cameraYaw),forwardZ=-Math.cos(cameraYaw);
+   const rightX=Math.cos(cameraYaw),rightZ=-Math.sin(cameraYaw);
+   const moveX=rightX*inputX-forwardX*inputZ;
+   const moveZ=rightZ*inputX-forwardZ*inputZ;
+   frog.position.x+=moveX*(gameMode==="hardcore"?6.6:7.2)*dt;
+   frog.position.z+=moveZ*(gameMode==="hardcore"?6.6:7.2)*dt;
+   frog.rotation.y=Math.atan2(moveX,moveZ);
+ }
+ let old=frog.position.y;
+vy-=(gameMode==="hardcore"?20:18)*dt;
+frog.position.y+=vy*dt;
+onGround=false;
+// Colisão contínua pelo topo, usando a área oval real da plataforma e a largura do sapo.
+if(vy<=0){
+ let landing=null,landingTop=-Infinity;
+ for(const p of platforms){
+  const top=p.y+.18;
+  const rx=Math.max(.1,p.w/2-.12),rz=Math.max(.1,p.d/2-.12);
+  const nx=(frog.position.x-p.x)/rx,nz=(frog.position.z-p.z)/rz;
+  const insideTop=(nx*nx+nz*nz)<=1;
+  const crossedTop=old>=top && frog.position.y<=top;
+  const standing=Math.abs(frog.position.y-top)<.09;
+  if(insideTop&&(crossedTop||standing)&&top>landingTop){landing=p;landingTop=top;}
+ }
+ if(landing){
+  frog.position.y=landingTop;vy=0;onGround=true;
+  // Checkpoint só em plataformas seguras, longe das barras giratórias.
+  const safeCheckpoint=landing.z<-.5&&!hazards.some(h=>Math.hypot(landing.x-h.x,landing.z-h.z)<4.5);
+  if(safeCheckpoint)checkpoint={x:landing.x,y:landingTop,z:landing.z};
+ }
+}
+let hitObstacle=false;
+hazards.forEach(h=>{
+ if(h.kind==="themed"){
+   h.mesh.rotation.y+=h.spin*dt;
+   if(h.bob)h.mesh.position.y=h.baseY+.45+Math.sin(t*2.4+h.phase)*.22;
+   const dx=frog.position.x-h.x,dz=frog.position.z-h.z;
+   const vertical=frog.position.y+1.35>h.baseY&&frog.position.y<h.baseY+h.height;
+   if(respawnProtection<=0&&Math.hypot(dx,dz)<h.radius&&vertical)hitObstacle=true;
+   return;
+ }
+ h.mesh.rotation.y+=h.spin*dt;
+ // Barra giratória tratada como cápsula: calcula a distância do sapo ao segmento real da barra.
+ const angle=h.mesh.rotation.y;
+ const ux=Math.cos(angle),uz=-Math.sin(angle);
+ const ax=h.x-ux*h.halfLength, az=h.z-uz*h.halfLength;
+ const bx=h.x+ux*h.halfLength, bz=h.z+uz*h.halfLength;
+ const vx=bx-ax,vz=bz-az;
+ const len2=vx*vx+vz*vz;
+ let q=((frog.position.x-ax)*vx+(frog.position.z-az)*vz)/len2;
+ q=Math.max(0,Math.min(1,q));
+ const closestX=ax+q*vx,closestZ=az+q*vz;
+ const distanceXZ=Math.hypot(frog.position.x-closestX,frog.position.z-closestZ);
+ // O corpo do sapo tem altura; a colisão funciona também durante o salto.
+ const frogBottom=frog.position.y+.08,frogTop=frog.position.y+1.48;
+ const barBottom=h.y-h.halfHeight,barTop=h.y+h.halfHeight;
+ const overlapsY=frogTop>barBottom&&frogBottom<barTop;
+ if(respawnProtection<=0&&distanceXZ<h.hitRadius&&overlapsY)hitObstacle=true;
+});
+if(hitObstacle)respawn();
+frog.children[0].scale.y=onGround?(.48+Math.sin(t*13)*.015):.43;
+if(frog.position.y< -3||Math.abs(frog.position.x)>28)respawn();
+coins.forEach(c=>{if(c.visible){c.rotation.y+=dt*2.5;c.position.y+=Math.sin(t*2+c.position.z)*.0008;if(frog.position.distanceTo(c.position)<1){c.visible=false;coinTotal++;stageCoins++;document.getElementById("coins").textContent=coinTotal;}}});
+goal.rotation.y=Math.sin(t)*.12;if(frog.position.z<-41&&Math.abs(frog.position.x-stages[current].path[7][0])<3.5&&frog.position.y>-.1){advance();}
+// Terceira pessoa: câmera acompanha o sapo por trás e um pouco acima.
+ cameraTarget.set(frog.position.x,frog.position.y+.72,frog.position.z);
+ const followDistance=8.5;
+ const horizontal=Math.cos(cameraPitch)*followDistance;
+ const desiredCamera=new THREE.Vector3(
+   cameraTarget.x+Math.sin(cameraYaw)*horizontal,
+   cameraTarget.y+2.4+Math.sin(cameraPitch)*followDistance,
+   cameraTarget.z+Math.cos(cameraYaw)*horizontal
+ );
+ camera.position.lerp(desiredCamera,1-Math.pow(.0008,dt));
+ camera.lookAt(cameraTarget);
+}
+function loop(now){requestAnimationFrame(loop);let dt=Math.min((now-last)/1000,.035);last=now;update(dt,now/1000);renderer.render(scene,camera);}
+addEventListener("keydown",e=>{keys[e.code]=true;if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();if((e.code==="Space"||e.code==="ShiftLeft"||e.code==="ShiftRight")&&started&&onGround&&document.getElementById("overlay").style.display==="none"){vy=(e.code==="Space"?(gameMode==="hardcore"?8.7:9.2):(gameMode==="hardcore"?14.8:15.8));onGround=false;}});
+addEventListener("keyup",e=>keys[e.code]=false);
+document.querySelectorAll("#touch button").forEach(b=>{let k=b.dataset.k;b.addEventListener("pointerdown",e=>{e.preventDefault();keys[k]=true;if((k==="Space"||k==="ShiftLeft")&&onGround&&started&&document.getElementById("overlay").style.display==="none"){vy=(k==="Space"?(gameMode==="hardcore"?8.7:9.2):(gameMode==="hardcore"?14.8:15.8));onGround=false;}});["pointerup","pointerleave","pointercancel"].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+function applySkin(index){
+ selectedSkin=index;green.color.setHex(skinPalette[index].color);green.emissive.setHex(skinPalette[index].color);mouth.color.setHex(skinPalette[index].mouth);mouth.emissive.setHex(skinPalette[index].mouth);
+ document.querySelectorAll(".skinChoice").forEach(b=>b.classList.toggle("selected",Number(b.dataset.skin)===index));
+}
+document.querySelectorAll(".skinChoice").forEach(b=>b.addEventListener("click",()=>applySkin(Number(b.dataset.skin))));
+document.getElementById("play").onclick=()=>{
+ playerName=(document.getElementById("username").value.trim()||"Jogador").slice(0,16);
+ gameMode=document.getElementById("gameMode").value;
+ document.getElementById("playerLabel").textContent=playerName.toUpperCase();
+ document.getElementById("modeLabel").textContent=gameMode==="time"?"⏱️ Contra o tempo":gameMode==="hardcore"?"🔥 Desafio extremo":"🎮 JUMP WIN";
+ elapsed=0;started=true;document.getElementById("overlay").style.display="none";
+};
+buildStage(0);camera.position.set(0,4,9);camera.lookAt(0,1,0);requestAnimationFrame(loop);
+addEventListener("resize",()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.width="100vw";renderer.domElement.style.height="100vh";});
+})();
+</script></body></html>
